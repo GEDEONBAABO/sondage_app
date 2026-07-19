@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Mes sondages{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0"><i class="fa-solid fa-list-check"></i> Mes sondages</h1>
+    <a href="{{ url_for('surveys.creer_sondage') }}" class="btn btn-primary">
+        <i class="fa-solid fa-plus"></i> Nouveau sondage
+    </a>
+</div>
+
+{% if not sondages %}
+    <p class="text-muted">Tu n'as pas encore créé de sondage.</p>
+{% else %}
+    <div class="table-responsive">
+        <table class="table table-hover bg-white align-middle">
+            <thead>
+                <tr>
+                    <th>Titre</th>
+                    <th>Statut</th>
+                    <th>Réponses</th>
+                    <th>Lien de partage</th>
+                    <th>Créé le</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sondages %}
+                <tr>
+                    <td>
+                        <strong>{{ s.titre }}</strong>
+                        {% if s.date_expiration %}
+                            <br><small class="text-muted">Expire le {{ s.date_expiration.strftime('%d/%m/%Y') }}</small>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if s.est_actif %}
+                            <span class="badge bg-success">Actif</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Clos</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ s.nombre_reponses }}</td>
+                    <td>
+                        <code class="small">{{ base_url }}s/{{ s.slug_public }}</code>
+                        <button type="button" class="btn btn-sm btn-link p-0 ms-1 btn-copier-lien"
+                                data-lien="{{ base_url }}s/{{ s.slug_public }}" title="Copier le lien">
+                            <i class="fa-solid fa-copy"></i>
+                        </button>
+                    </td>
+                    <td><small>{{ s.date_creation.strftime('%d/%m/%Y') }}</small></td>
+                    <td class="text-nowrap">
+                        <a href="{{ url_for('surveys.modifier_sondage', survey_id=s.id) }}" class="btn btn-sm btn-outline-dark">
+                            <i class="fa-solid fa-pen"></i> Modifier
+                        </a>
+                        <a href="{{ url_for('results.resultats', survey_id=s.id) }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fa-solid fa-chart-column"></i> Résultats
+                        </a>
+                        <form method="POST" action="{{ url_for('surveys.basculer_statut', survey_id=s.id) }}" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                {% if s.statut == "actif" %}
+                                    <i class="fa-solid fa-lock"></i> Clore
+                                {% else %}
+                                    <i class="fa-solid fa-lock-open"></i> Réactiver
+                                {% endif %}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ url_for('surveys.supprimer_sondage', survey_id=s.id) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('Supprimer définitivement ce sondage et toutes ses réponses ?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.querySelectorAll(".btn-copier-lien").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            navigator.clipboard.writeText(btn.dataset.lien).then(() => {
+                const icone = btn.querySelector("i");
+                icone.className = "fa-solid fa-check text-success";
+                setTimeout(() => { icone.className = "fa-solid fa-copy"; }, 1500);
+            });
+        });
+    });
+</script>
+{% endblock %}

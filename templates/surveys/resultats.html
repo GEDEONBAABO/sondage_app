@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Résultats — {{ sondage.titre }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1"><i class="fa-solid fa-chart-pie"></i> {{ sondage.titre }}</h1>
+        <p class="text-muted mb-0">{{ sondage.nombre_reponses }} réponse(s)</p>
+    </div>
+    <div>
+        <a href="{{ url_for('results.export_csv', survey_id=sondage.id) }}" class="btn btn-outline-success">
+            <i class="fa-solid fa-file-csv"></i> Exporter en CSV
+        </a>
+        <a href="{{ url_for('surveys.mes_sondages') }}" class="btn btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left"></i> Retour
+        </a>
+    </div>
+</div>
+
+{% if sondage.nombre_reponses == 0 %}
+    <p class="text-muted">Aucune réponse pour l'instant.</p>
+{% endif %}
+
+{% for s in stats %}
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">{{ s.question.texte }}</h5>
+
+            {% if s.type in ("unique", "multiple") %}
+                <div class="row align-items-center">
+                    <div class="col-md-5">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr><th>Choix</th><th>Réponses</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for label in s.labels %}
+                                <tr>
+                                    <td>{{ label }}</td>
+                                    <td>{{ s.valeurs[loop.index0] }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-md-7">
+                        <canvas id="chart-{{ s.question.id }}" height="180"></canvas>
+                    </div>
+                </div>
+            {% else %}
+                {% if s.textes %}
+                    <ul class="list-group">
+                        {% for t in s.textes %}
+                            <li class="list-group-item">{{ t }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-0">Aucune réponse.</p>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    const statsData = {{ chart_data | tojson }};
+
+    statsData.forEach((s) => {
+        const ctx = document.getElementById(`chart-${s.question_id}`);
+        if (!ctx) return;
+
+        new Chart(ctx, {
+            type: s.type === "unique" ? "pie" : "bar",
+            data: {
+                labels: s.labels,
+                datasets: [{
+                    label: "Réponses",
+                    data: s.valeurs,
+                    backgroundColor: [
+                        "#4e79a7", "#f28e2b", "#e15759", "#76b7b2",
+                        "#59a14f", "#edc948", "#b07aa1", "#ff9da7"
+                    ],
+                }],
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: true, position: "bottom" } },
+                scales: s.type === "multiple" ? { y: { beginAtZero: true, ticks: { precision: 0 } } } : {},
+            },
+        });
+    });
+</script>
+{% endblock %}

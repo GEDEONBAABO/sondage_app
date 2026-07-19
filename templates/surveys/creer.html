@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ "Modifier le sondage" if sondage else "Nouveau sondage" }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">
+    <i class="fa-solid fa-square-plus"></i>
+    {{ "Modifier « " ~ sondage.titre ~ " »" if sondage else "Créer un nouveau sondage" }}
+</h1>
+
+{% if a_des_reponses %}
+<div class="alert alert-warning">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    Ce sondage a déjà reçu des réponses ({{ sondage.nombre_reponses }}). Tu peux toujours
+    modifier, ajouter ou supprimer des questions, mais si tu modifies ou supprimes une
+    question existante, <strong>les réponses déjà données à cette question seront perdues</strong>.
+    Les questions inchangées conservent leurs réponses.
+</div>
+{% endif %}
+
+<form id="form-creation-sondage" method="POST"
+      action="{{ url_for('surveys.modifier_sondage', survey_id=sondage.id) if sondage else url_for('surveys.creer_sondage') }}">
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Titre du sondage</label>
+                <input type="text" name="titre" class="form-control" value="{{ titre or '' }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Description (optionnelle)</label>
+                <textarea name="description" class="form-control" rows="2">{{ description or '' }}</textarea>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Date d'expiration (optionnelle)</label>
+                    <input type="date" name="date_expiration" class="form-control"
+                           value="{{ date_expiration or '' }}">
+                    <div class="form-text">Le sondage se clôturera automatiquement après cette date.</div>
+                </div>
+                <div class="col-md-6 d-flex align-items-center">
+                    <div class="form-check mt-4">
+                        <input type="checkbox" name="autorise_anonyme" class="form-check-input"
+                               id="autorise_anonyme"
+                               {% if autorise_anonyme is not defined or autorise_anonyme %}checked{% endif %}>
+                        <label class="form-check-label" for="autorise_anonyme">
+                            Autoriser les réponses sans compte (anonymes)
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5 mb-1"><i class="fa-solid fa-list-ol"></i> Questions</h2>
+    <p class="text-muted small mb-3">
+        <i class="fa-solid fa-circle-info"></i>
+        Pour une question conditionnelle, active « Afficher seulement sous condition » et choisis
+        une question à choix unique précédente + la réponse qui doit déclencher son affichage.
+    </p>
+    <div id="questions-container"></div>
+
+    <button type="button" id="btn-ajouter-question" class="btn btn-outline-primary mb-4">
+        <i class="fa-solid fa-plus"></i> Ajouter une question
+    </button>
+
+    <input type="hidden" name="questions_json" id="questions_json" value="{{ questions_json or '[]' }}">
+
+    <div>
+        <button type="submit" class="btn btn-success">
+            {% if sondage %}
+                <i class="fa-solid fa-floppy-disk"></i> Enregistrer les modifications
+            {% else %}
+                Créer le sondage
+            {% endif %}
+        </button>
+        <a href="{{ url_for('surveys.mes_sondages') }}" class="btn btn-link">Annuler</a>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/survey_builder.js') }}"></script>
+{% endblock %}
